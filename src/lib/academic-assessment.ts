@@ -3,6 +3,8 @@ import "server-only";
 import { isFullPage } from "@notionhq/client";
 import { getAcademicQuarterOverview } from "@/lib/notion";
 import { getNotionClient } from "@/lib/notion-client";
+import { getOperationalDateKey } from "@/lib/date";
+import { getVerifiedAssessmentDetails } from "@/lib/academic-assessment-policy";
 
 function parseGradePercentage(value: number | string | null) {
     if (typeof value === "number") return Number.isFinite(value) ? value : null;
@@ -36,9 +38,11 @@ export async function getAcademicAssessment() {
     const { active } = await getAcademicQuarterOverview();
     if (!active) return null;
 
+    const today = getOperationalDateKey();
     const courses = await Promise.all(active.courses.map(async (course) => ({
         ...course,
         grade: await getCourseGrade(course.id).catch(() => null),
+        assessmentDetails: getVerifiedAssessmentDetails(course.code, active.startDate, today),
     })));
 
     return { quarter: active.name, courses };
