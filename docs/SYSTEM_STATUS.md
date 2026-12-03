@@ -20,6 +20,8 @@ This document distinguishes current implementation from intended behavior. “Im
 
 ## Product surfaces
 
+**Implemented.** `AssessmentPage` in `src/app/(protected)/medical-unit/assessment/page.tsx` verifies the session and presents read-only gradebooks for the active quarter at `/medical-unit/assessment`. [`getAcademicGradebooks`](../src/lib/academic-gradebooks.ts) reads paginated Notion assignments using the existing course roster and keeps posted points, anticipated points, and possible points separate. Blank values remain unknown and recorded zeros stay visible. The existing Academic Today and SMU task contracts are preserved.
+
 | Surface | Status | Verified implementation | Known gaps |
 | --- | --- | --- | --- |
 | Login and protected routes | Implemented for the current single-user scope | `LoginPage`, login/logout Route Handlers, `ProtectedLayout`, and all private Route Handlers use the centralized signed-session contract. The legacy literal cookie is deleted and never accepted. Mutation routes retain domain-specific payload validation and Notion-record ownership checks where a client supplies a page ID. | Rate limiting, credential lockout, device-level revocation, and multi-user identity are not implemented. These are outside the present single-user ticket scope. |

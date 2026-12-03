@@ -2,6 +2,7 @@
 
 import { formatDueDate } from "../../../lib/date";
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import {
     buildAcademicRecordSummary,
     formatAcademicCount,
@@ -614,6 +615,10 @@ export default function MedicalUnitPage() {
                         eyebrow="SCC Academic Medical Division"
                         title="Spartan Medical Unit"
                     />
+                    <nav aria-label="Spartan Medical Unit" className="mt-4 flex gap-4 text-sm">
+                        <span aria-current="page" className="font-bold text-cyan-100">Overview</span>
+                        <Link href="/medical-unit/assessment" prefetch={false} className="text-cyan-300 underline underline-offset-4">Assessment</Link>
+                    </nav>
 
                     <div className="mt-6 grid gap-4 md:grid-cols-5">
                         <StatBlock
