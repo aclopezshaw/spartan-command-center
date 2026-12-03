@@ -9,6 +9,25 @@ function courseCodeKey(code: string) {
     return code.trim().toUpperCase().replace(/^([A-Z]{2,4})\s*(\d{4})$/, "$1 $2");
 }
 
+async function getCalculatedCurrentGrade(courseId: string) {
+    const page = await getNotionClient().pages.retrieve({ page_id: courseId });
+    if (!isFullPage(page)) return null;
+
+    const property = page.properties["Calculated Grade %"];
+    if (property?.type !== "formula") return null;
+
+    const result = property.formula;
+    if (result.type === "number" && Number.isFinite(result.number)) {
+        return result.number;
+    }
+    const text = result.type === "string" ? result.string?.trim() : null;
+    if (text && /^\d+(?:\.\d+)?%?$/.test(text)) {
+        const value = Number(text.replace(/%$/, ""));
+        return Number.isFinite(value) ? value : null;
+    }
+    return null;
+}
+
 export async function getAcademicGradebooks() {
     const { active } = await getAcademicQuarterOverview();
     if (!active) return null;
@@ -16,16 +35,20 @@ export async function getAcademicGradebooks() {
 
     const assignments = getNotionClient().dataSources;
     const dataSourceId = getRequiredNotionId("ASSIGNMENTS_DATA_SOURCE_ID");
-    const pages = await collectNotionPages((cursor) =>
-        assignments.query({
-            data_source_id: dataSourceId,
-            start_cursor: cursor,
-            page_size: 100,
-            sorts: [{ property: "Due Date", direction: "ascending" }],
-        })
-    );
-    const courses = active.courses.map((course) => ({
+    const [pages, grades] = await Promise.all([
+        collectNotionPages((cursor) =>
+            assignments.query({
+                data_source_id: dataSourceId,
+                start_cursor: cursor,
+                page_size: 100,
+                sorts: [{ property: "Due Date", direction: "ascending" }],
+            })
+        ),
+        Promise.all(active.courses.map((course) => getCalculatedCurrentGrade(course.id).catch(() => null))),
+    ]);
+    const courses = active.courses.map((course, index) => ({
         ...course,
+        calculatedCurrentGrade: grades[index],
         rows: pages.flatMap((page) => {
             if (!isFullPage(page) || page.archived || page.in_trash) return [];
             const properties = page.properties;

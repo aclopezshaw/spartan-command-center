@@ -8,6 +8,8 @@ import { formatDueDate } from "@/lib/date";
 
 export const metadata = { title: "Assessment | Spartan Medical Unit" };
 
+const gradeFormat = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
+
 export default async function AssessmentPage() {
     if (!(await hasAuthorizedSession())) redirect("/");
 
@@ -30,20 +32,34 @@ export default async function AssessmentPage() {
                         <span aria-current="page" className="font-bold text-cyan-100">Assessment</span>
                     </nav>
                     <p className="mt-4 text-sm text-slate-300">
-                        Posted points and anticipated points come from separate Notion fields. A dash means no value is recorded for that column.
+                        Current grades use Notion’s calculated percentages. Posted and anticipated points are shown separately in each gradebook.
                     </p>
                 </section>
                 {unavailable && <p role="alert" className="text-amber-200">Gradebooks are temporarily unavailable. Refresh to try again.</p>}
                 {!unavailable && !gradebooks && <p className="text-slate-300">No active academic quarter is configured.</p>}
                 {gradebooks && (
                     <section aria-labelledby="active-quarter" className="space-y-4">
-                        <h2 id="active-quarter" className="text-xl font-bold text-cyan-100">{gradebooks.quarter} gradebooks</h2>
+                        <h2 id="active-quarter" className="text-xl font-bold text-cyan-100">{gradebooks.quarter} course grades</h2>
                         {!gradebooks.courses.length && <p className="text-slate-300">No courses are available for this quarter.</p>}
                         {gradebooks.courses.map((course, index) => (
                             <details key={course.id} open={index === 0} className="border border-cyan-800 bg-slate-950">
-                                <summary className="cursor-pointer px-4 py-4 font-bold text-cyan-100 focus-visible:outline focus-visible:outline-cyan-300">
-                                    {course.code} {course.name}
-                                    <span className="ml-3 text-sm font-normal text-slate-400">{course.rows.length} assignments</span>
+                                <summary className="cursor-pointer px-4 py-4 text-cyan-100 focus-visible:outline focus-visible:outline-cyan-300">
+                                    <span className="inline-flex w-[calc(100%-1.5rem)] flex-wrap items-center justify-between gap-x-6 gap-y-3 align-middle">
+                                        <span>
+                                            <span className="block font-bold">{course.code} {course.name}</span>
+                                            <span className="mt-1 block text-sm text-slate-400">Gradebook · {course.rows.length} assignments</span>
+                                        </span>
+                                        <span className="min-w-28 sm:text-right">
+                                            <span className="block text-xs text-slate-300">Current grade</span>
+                                            {course.calculatedCurrentGrade === null ? (
+                                                <span className="block text-sm font-medium text-slate-300">Unavailable</span>
+                                            ) : (
+                                                <span className="block text-2xl font-bold tabular-nums text-cyan-200">
+                                                    {gradeFormat.format(course.calculatedCurrentGrade)}%
+                                                </span>
+                                            )}
+                                        </span>
+                                    </span>
                                 </summary>
                                 {course.rows.length === 0 ? (
                                     <p className="px-4 pb-4 text-sm text-slate-300">No assignments are available for this course.</p>
