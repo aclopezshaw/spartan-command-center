@@ -16,7 +16,7 @@ The command must complete these checks in order:
 
 1. `npm run docs:check` — repository-local links in Markdown documentation.
 2. `npm run test` — every checked-in Node regression suite.
-3. `npm run typecheck` — TypeScript without emitting build artifacts.
+3. `npm run typecheck` — generate Next.js route types, then check TypeScript without compiling the application.
 4. `npm run lint:ratchet` — the explicit legacy-lint ceiling.
 5. `npm run build` — the Next.js production build.
 

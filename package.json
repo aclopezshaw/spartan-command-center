@@ -14,7 +14,7 @@
     "migrate:notion-core-schemas": "node --env-file=.env.local scripts/migrate-notion-core-schemas.mjs",
     "migrate:rank-progression-schema": "node --env-file=.env.local scripts/migrate-rank-progression-schema.mjs",
     "migrate:readiness-ledger": "node --env-file=.env.local scripts/migrate-readiness-ledger.mjs",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "validate:release": "npm run docs:check && npm run test && npm run typecheck && npm run lint:ratchet && npm run build",
     "test:rollover": "node --experimental-strip-types --test tests/campaign-rollover.test.mjs",
