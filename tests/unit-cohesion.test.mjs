@@ -147,6 +147,28 @@ test("caps the final level at Bonded IV 100/100", () => {
   );
 });
 
+test("history shows one entry per earned level and follows corrected habit credits", () => {
+  const credits = Array.from({ length: 50 }, (_, index) => ({
+    version: 1,
+    operationId: `study-${index}`,
+    sourceType: "daily",
+    sourceRecordId: `sitrep-${index}`,
+    sourceProperty: "Study",
+    sourceDate: "2026-11-16",
+    memberId: "epsilon-paige",
+    category: "Intelligence",
+    active: true,
+    updatedAt: new Date(Date.UTC(2026, 10, 16, 0, index)).toISOString(),
+  }));
+  assert.deepEqual(summarizeUnitCohesionLedger([...credits].reverse()).levelUps, [
+    { memberId: "epsilon-paige", level: "Acquaintance II", recordedAt: credits[24].updatedAt },
+    { memberId: "epsilon-paige", level: "Acquaintance III", recordedAt: credits[49].updatedAt },
+  ]);
+  const corrected = credits.map((entry, index) => index === 49 ? { ...entry, active: false } : entry);
+  assert.equal(summarizeUnitCohesionLedger(corrected).levelUps.length, 1);
+  assert.deepEqual(summarizeUnitCohesionLedger([...credits, credits[0]]).levelUps, []);
+});
+
 test("reversal removes the same operation and recheck restores it once", () => {
   const base = {
     version: 1,
