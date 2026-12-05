@@ -7,10 +7,9 @@ import { resolveNotionDataSourceId } from "@/lib/notion-data-source";
 import { getAlexServiceRecordPageId, getCommandAssignmentStatus } from "@/lib/notion";
 import { addDaysToDateKey, getOperationalDateKey } from "@/lib/date";
 import { COMMAND_TRUST_COMPANIES, evaluateCommandTrust, type TrustDay, type TrustInput } from "@/lib/command-trust";
-import { ensureCommandTrustSnapshot } from "@/lib/command-trust-snapshot";
+import { COMMAND_TRUST_SNAPSHOT_PREFIX, ensureCommandTrustSnapshot } from "@/lib/command-trust-snapshot";
 import { buildCommandTrustInsights } from "@/lib/command-trust-insights";
 
-const PREFIX = "Command Trust · v1 ·";
 type Ledger = ReturnType<typeof evaluateCommandTrust>;
 type Envelope = { evidence: TrustInput; ledger: Ledger };
 
@@ -80,7 +79,7 @@ async function historySource() {
   return resolveNotionDataSourceId(getNotionClient(), getRequiredNotionId("SERVICE_HISTORY_DATABASE_ID"));
 }
 function serialize(envelope: Envelope) { return JSON.stringify(envelope); }
-function identity(envelope: Envelope) { return `${PREFIX} ${envelope.ledger.phaseId} · ${createHash("sha256").update(serialize(envelope)).digest("hex")}`; }
+function identity(envelope: Envelope) { return `${COMMAND_TRUST_SNAPSHOT_PREFIX} ${envelope.ledger.phaseId} · ${createHash("sha256").update(serialize(envelope)).digest("hex")}`; }
 async function matching(ctx: NonNullable<Awaited<ReturnType<typeof context>>>, envelope: Envelope) {
   const pages = await query(await historySource(), { and: [
     { property: "Title", title: { equals: identity(envelope) } },
