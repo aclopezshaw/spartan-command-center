@@ -11,6 +11,7 @@ import {
   addDaysToDateKey,
   differenceInDateKeys,
   getOperationalDateKey,
+  getOperationalDateKeyFromValue,
   getOperationalDayBounds,
 } from "@/lib/date";
 import {
@@ -83,6 +84,7 @@ import {
   UNIT_COHESION_LEDGER_TITLE_PREFIX,
   UNIT_COHESION_VERSION,
   type UnitCohesionLedgerEntry,
+  type UnitCohesionLevelUp,
   type UnitCohesionMemberId,
   type UnitCohesionSourceType,
 } from "@/lib/unit-cohesion";
@@ -389,6 +391,7 @@ export type UnitCohesionStatus = {
     typeof getUnitCohesionRelationshipState
   >[];
   duplicateOperationIds: string[];
+  levelUps: UnitCohesionLevelUp[];
 };
 
 export class CampaignRolloverNotEligibleError extends Error {
@@ -455,7 +458,7 @@ function getTextProperty(
 
 export async function getServiceHistoryRecords(): Promise<ServiceHistoryRecord[]> {
   const dataSourceId = await getServiceHistoryDataSourceId();
-  const results = await queryAllDataSourcePages({
+  const [results, cohesionStatus] = await Promise.all([queryAllDataSourcePages({
     dataSourceId,
     filter: {
       and: [
@@ -475,7 +478,7 @@ export async function getServiceHistoryRecords(): Promise<ServiceHistoryRecord[]
         { property: "Title", title: { does_not_contain: COMMAND_TRUST_SNAPSHOT_PREFIX } },
       ],
     },
-  });
+  }), getUnitCohesionStatus().catch(() => null)]);
   return results
     .map((page: any) => {
       const properties = page.properties ?? {};
@@ -516,6 +519,25 @@ export async function getServiceHistoryRecords(): Promise<ServiceHistoryRecord[]
         description: placement ? rawDescription.split(PLACEMENT_DESCRIPTION_MARKER)[0] : cohesion ? battalionAttemptSummary(cohesion) : rawDescription,
       };
     })
+    .concat((cohesionStatus?.levelUps ?? []).map(({ memberId, level, recordedAt }) => {
+      const member = FIRETEAM_EPSILON.members.find(({ id }) => id === memberId)!;
+      return {
+        id: `fireteam-level:${memberId}:${level}`,
+        title: `${member.name} reached ${level}`,
+        date: Number.isFinite(Date.parse(recordedAt))
+          ? getOperationalDateKeyFromValue(recordedAt)
+          : null,
+        entryType: "Fireteam Level-Up",
+        campaignDay: null,
+        xpAwarded: 0,
+        readinessCategory: "None",
+        readinessPoints: 0,
+        readinessOperationId: null,
+        readinessSourceType: null,
+        readinessSourceId: null,
+        description: `Your relationship with ${member.designation} advanced to ${level}.`,
+      };
+    }))
     .sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
 }
 
@@ -4338,6 +4360,7 @@ export async function getUnitCohesionStatus(): Promise<UnitCohesionStatus> {
       eligibleFrom: assignment.assignedAt,
       relationships: getBaselineUnitCohesionRelationships(),
       duplicateOperationIds: [],
+      levelUps: [],
     };
   }
 

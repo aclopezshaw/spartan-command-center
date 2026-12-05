@@ -83,6 +83,12 @@ export type UnitCohesionRelationshipState = {
   completed: boolean;
 };
 
+export type UnitCohesionLevelUp = {
+  memberId: UnitCohesionMemberId;
+  level: UnitCohesionRelationshipState["relationshipState"];
+  recordedAt: string;
+};
+
 export function getUnitCohesionHabit(
   sourceType: UnitCohesionSourceType,
   propertyName: string
@@ -191,15 +197,24 @@ export function summarizeUnitCohesionLedger(
     "epsilon-zoe",
   ];
 
+  const levelUps: UnitCohesionLevelUp[] = [];
+  const relationships = members.map((memberId) => {
+    const credits = [...activeOperations.values()].filter(
+      (entry) => entry.memberId === memberId
+    );
+    let threshold = 0;
+    for (const [index, level] of FIRETEAM_RELATIONSHIP_LADDER.slice(1).entries()) {
+      threshold += FIRETEAM_RELATIONSHIP_LADDER[index].points;
+      const credit = credits[threshold - 1];
+      if (!credit) break;
+      levelUps.push({ memberId, level: level.level, recordedAt: credit.updatedAt });
+    }
+    return getUnitCohesionRelationshipState(memberId, credits.length);
+  });
+
   return {
-    relationships: members.map((memberId) =>
-      getUnitCohesionRelationshipState(
-        memberId,
-        [...activeOperations.values()].filter(
-          (entry) => entry.memberId === memberId
-        ).length
-      )
-    ),
+    relationships,
+    levelUps: duplicateOperationIds.size === 0 ? levelUps : [],
     duplicateOperationIds: [...duplicateOperationIds],
   };
 }
