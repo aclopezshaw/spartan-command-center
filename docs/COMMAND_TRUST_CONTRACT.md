@@ -23,6 +23,8 @@ An immutable zero-XP `System` Service History page holds each evaluation: versio
 
 Snapshots are alternative complete evaluations, never amounts to sum together. A current value is trusted only when a unique persisted snapshot exactly matches current evidence and deterministic replay. GET never writes; it hides stale balances. Reconciliation preserves old snapshots for audit, creates/reuses the matching snapshot, verifies its body/zero-XP status/relations, then re-reads fresh evidence. Backfills and reversals replay subsequent caps, losses and bounded balances instead of adding rewards onto a stale balance.
 
+`getServiceHistoryRecords` in `src/lib/notion.ts` excludes Command Trust snapshots from the player-facing Service History feed using the same title prefix as the snapshot writer. The Command Trust store retains the Notion records for verification and recovery.
+
 `ensureCommandTrustSnapshot` recovers an ambiguous create timeout by reading before retrying. Process-local single-flight coalesces reconciliation. Notion has no distributed uniqueness or compare-and-swap: cross-instance duplicates are detected and block verified state. Fresh reads detect intervening edits, but no transactionally consistent multi-record read is claimed.
 
 ## Review and UI

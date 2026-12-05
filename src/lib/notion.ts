@@ -6,6 +6,7 @@ import { parseBattalionAttempt, battalionAttemptSummary } from "@/lib/battalion-
 import { BATTALION_RANKINGS_PREFIX } from "@/lib/battalion-rankings";
 
 import { scheduleCommandTrustReconciliation } from "@/lib/command-trust-scheduling";
+import { COMMAND_TRUST_SNAPSHOT_PREFIX } from "@/lib/command-trust-snapshot";
 import {
   addDaysToDateKey,
   differenceInDateKeys,
@@ -471,6 +472,7 @@ export async function getServiceHistoryRecords(): Promise<ServiceHistoryRecord[]
           },
         },
         { property: "Title", title: { does_not_contain: BATTALION_RANKINGS_PREFIX } },
+        { property: "Title", title: { does_not_contain: COMMAND_TRUST_SNAPSHOT_PREFIX } },
       ],
     },
   });
