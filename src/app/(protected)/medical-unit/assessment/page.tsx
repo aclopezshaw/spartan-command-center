@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import NavBar from "@/app/components/NavBar";
 import PageHeader from "@/app/components/PageHeader";
@@ -21,10 +20,6 @@ export default async function AssessmentPage() {
                 <NavBar />
                 <section className="border border-cyan-600/60 bg-slate-950 p-4 sm:p-6">
                     <PageHeader eyebrow="Spartan Medical Unit" title="Assessment" />
-                    <nav aria-label="Spartan Medical Unit" className="mt-4 flex gap-4 text-sm">
-                        <Link href="/medical-unit" className="text-cyan-300 underline underline-offset-4">Overview</Link>
-                        <span aria-current="page" className="font-bold text-cyan-100">Assessment</span>
-                    </nav>
                 </section>
 
                 <section aria-labelledby="current-grades" className="space-y-4">

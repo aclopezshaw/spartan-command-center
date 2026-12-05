@@ -8,6 +8,8 @@ import { useNavigationAvailability } from "./NavigationAvailability";
 type NavDestination = {
   label: string;
   href: string;
+  exact?: boolean;
+  prefetch?: false;
 };
 
 type DirectNavItem = {
@@ -74,22 +76,21 @@ const commandNavigation: GroupedNavItem = {
   ],
 };
 
-const trailingNavigation: NavItem[] = [
-  {
-    type: "direct",
-    label: "SMU",
-    href: "/medical-unit",
-  },
-];
+const smuNavigation: GroupedNavItem = {
+  type: "group",
+  label: "SMU",
+  destinations: [
+    { label: "Overview", href: "/medical-unit", exact: true },
+    { label: "Assessment", href: "/medical-unit/assessment", prefetch: false },
+  ],
+};
 
-function isPathActive(pathname: string, href?: string) {
-  return Boolean(
-    href && (pathname === href || pathname.startsWith(`${href}/`))
-  );
+function isPathActive(pathname: string, href: string, exact = false) {
+  return pathname === href || (!exact && pathname.startsWith(`${href}/`));
 }
 
 function isGroupActive(pathname: string, item: GroupedNavItem) {
-  return item.destinations.some(({ href }) => isPathActive(pathname, href));
+  return item.destinations.some(({ href, exact }) => isPathActive(pathname, href, exact));
 }
 
 function Destination({
@@ -103,7 +104,7 @@ function Destination({
   mobile?: boolean;
   onNavigate?: () => void;
 }) {
-  const isActive = isPathActive(pathname, destination.href);
+  const isActive = isPathActive(pathname, destination.href, destination.exact);
   const sharedClassName = `flex items-center justify-between gap-4 border-l-2 px-4 py-3 text-[10px] font-bold uppercase tracking-[0.18em] transition ${
     mobile ? "min-h-11" : ""
   }`;
@@ -111,6 +112,7 @@ function Destination({
   return (
     <Link
       href={destination.href}
+      prefetch={destination.prefetch}
       aria-current={isActive ? "page" : undefined}
       onClick={onNavigate}
       className={`${sharedClassName} ${
@@ -202,7 +204,7 @@ function DesktopNavigation({
             </summary>
 
             <div
-              className="absolute left-0 top-[calc(100%+0.5rem)] z-50 w-72 border border-cyan-700/70 bg-slate-950/98 p-2 shadow-[0_18px_45px_rgba(0,0,0,0.8),0_0_24px_rgba(8,145,178,0.18)] backdrop-blur-xl"
+              className="absolute left-0 top-[calc(100%+0.5rem)] z-50 w-72 border border-cyan-700/70 bg-slate-950/98 p-2 shadow-[0_18px_45px_rgba(0,0,0,0.8),0_0_24px_rgba(8,145,178,0.18)] backdrop-blur-xl group-last:right-0 group-last:left-auto"
             >
               <div className="border-b border-cyan-950 px-3 pb-2 pt-1">
                 <p className="text-[8px] uppercase tracking-[0.3em] text-cyan-600">
@@ -337,7 +339,7 @@ export default function NavBar() {
   const navigation = [
     ...baseNavigation,
     ...progressionNavigation,
-    ...trailingNavigation,
+    smuNavigation,
   ];
 
   return (
