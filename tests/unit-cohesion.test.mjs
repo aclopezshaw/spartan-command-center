@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   FIRETEAM_RELATIONSHIP_LADDER,
+  getFireteamMilestoneReadiness,
   getUnitCohesionHabit,
   getUnitCohesionLedgerTitle,
   getUnitCohesionOperationId,
@@ -9,6 +10,38 @@ import {
   isUnitCohesionSourceEligible,
   summarizeUnitCohesionLedger,
 } from "../src/lib/unit-cohesion.ts";
+
+test("each readiness milestone contributes once across reloads and a corrected habit", () => {
+  const members = [
+    ["epsilon-michael", "Physical"],
+    ["epsilon-paige", "Intelligence"],
+    ["epsilon-ellie", "Recovery"],
+    ["epsilon-zoe", "Professional"],
+  ];
+  for (const [memberId, category] of members) {
+    const credits = Array.from({ length: 601 }, (_, index) => ({
+      memberId,
+      operationId: `habit-${index}`,
+      active: true,
+      updatedAt: new Date(Date.UTC(2026, 10, 16, 0, index)).toISOString(),
+    }));
+    const rewards = (entries) => summarizeUnitCohesionLedger(entries).levelUps
+      .map(getFireteamMilestoneReadiness)
+      .filter(Boolean);
+    const milestones = rewards(credits);
+    assert.deepEqual(milestones.map(({ delta, category: affinity, occurredAt }) =>
+      [delta, affinity, occurredAt]), [
+      [1, category, credits[99].updatedAt],
+      [2, category, credits[299].updatedAt],
+      [3, category, credits[599].updatedAt],
+    ]);
+    assert.equal(new Set(milestones.map(({ operationId }) => operationId)).size, 3);
+    assert.deepEqual(rewards([...credits].reverse()), milestones);
+    assert.deepEqual(rewards(credits.slice(0, 599)), milestones.slice(0, 2));
+    assert.deepEqual(rewards(credits.slice(0, 600)), milestones);
+    assert.deepEqual(rewards([...credits, credits[0]]), []);
+  }
+});
 
 test("maps every current Daily SITREP and Weekly Operations habit", () => {
   assert.deepEqual(getUnitCohesionHabit("daily", "Water"), {

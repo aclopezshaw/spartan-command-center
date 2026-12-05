@@ -1,3 +1,5 @@
+import type { ReadinessLedgerEntry } from "./readiness-ledger";
+
 export const UNIT_COHESION_VERSION = 1;
 export const UNIT_COHESION_LEDGER_TITLE_PREFIX =
   `Unit Cohesion · v${UNIT_COHESION_VERSION} ·`;
@@ -88,6 +90,39 @@ export type UnitCohesionLevelUp = {
   level: UnitCohesionRelationshipState["relationshipState"];
   recordedAt: string;
 };
+
+const MILESTONE_REWARDS: Partial<Record<UnitCohesionLevelUp["level"], number>> = {
+  "Familiar I": 1,
+  "Trusted I": 2,
+  "Bonded I": 3,
+};
+
+const MEMBER_READINESS = {
+  "epsilon-michael": "Physical",
+  "epsilon-paige": "Intelligence",
+  "epsilon-ellie": "Recovery",
+  "epsilon-zoe": "Professional",
+} as const satisfies Record<UnitCohesionMemberId, UnitCohesionCategory>;
+
+export function getFireteamMilestoneReadiness({
+  memberId,
+  level,
+  recordedAt,
+}: UnitCohesionLevelUp): ReadinessLedgerEntry | null {
+  const delta = MILESTONE_REWARDS[level];
+  if (delta === undefined) return null;
+
+  const sourceId = `${memberId}:${level}`;
+  return {
+    operationId: `readiness:fireteam-milestone:${sourceId}:v1`,
+    sourceType: "Fireteam Milestone",
+    sourceId,
+    category: MEMBER_READINESS[memberId],
+    delta,
+    occurredAt: recordedAt,
+    reason: `Fireteam relationship advanced to ${level}.`,
+  };
+}
 
 export function getUnitCohesionHabit(
   sourceType: UnitCohesionSourceType,
