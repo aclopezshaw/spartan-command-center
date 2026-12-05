@@ -75,6 +75,7 @@ import {
   type PersistedFireteamAssignment,
 } from "@/lib/fireteam-assignment";
 import {
+  getFireteamMilestoneReadiness,
   getUnitCohesionHabit,
   getUnitCohesionLedgerTitle,
   getUnitCohesionOperationId,
@@ -521,6 +522,7 @@ export async function getServiceHistoryRecords(): Promise<ServiceHistoryRecord[]
     })
     .concat((cohesionStatus?.levelUps ?? []).map(({ memberId, level, recordedAt }) => {
       const member = FIRETEAM_EPSILON.members.find(({ id }) => id === memberId)!;
+      const reward = getFireteamMilestoneReadiness({ memberId, level, recordedAt });
       return {
         id: `fireteam-level:${memberId}:${level}`,
         title: `${member.name} reached ${level}`,
@@ -530,11 +532,11 @@ export async function getServiceHistoryRecords(): Promise<ServiceHistoryRecord[]
         entryType: "Fireteam Level-Up",
         campaignDay: null,
         xpAwarded: 0,
-        readinessCategory: "None",
-        readinessPoints: 0,
-        readinessOperationId: null,
-        readinessSourceType: null,
-        readinessSourceId: null,
+        readinessCategory: reward?.category ?? "None",
+        readinessPoints: reward?.delta ?? 0,
+        readinessOperationId: reward?.operationId ?? null,
+        readinessSourceType: reward?.sourceType ?? null,
+        readinessSourceId: reward?.sourceId ?? null,
         description: `Your relationship with ${member.designation} advanced to ${level}.`,
       };
     }))
@@ -1710,7 +1712,7 @@ export async function getCompletedCampaignEventIds(events: CampaignEvent[]) {
     .map((event) => event.eventId);
 }
 
-export async function getAlexReadinessScores(): Promise<ReadinessScores> {
+async function getBaseReadinessScores(): Promise<ReadinessScores> {
   const serviceRecord = await getAlexServiceRecord();
   if (!serviceRecord) {
     throw new Error("Service Record not found for ALEX-225");
@@ -1757,6 +1759,38 @@ export async function getAlexReadinessScores(): Promise<ReadinessScores> {
   return achievementScores;
 }
 
+async function getFireteamReadinessEntries(): Promise<ReadinessLedgerEntry[]> {
+  const { levelUps, duplicateOperationIds } = await getUnitCohesionStatus();
+  if (duplicateOperationIds.length) {
+    throw new Error("Fireteam readiness has conflicting Unit Cohesion credits");
+  }
+  return levelUps.flatMap((levelUp) => {
+    const reward = getFireteamMilestoneReadiness(levelUp);
+    return reward ? [reward] : [];
+  });
+}
+
+function addFireteamReadiness(
+  base: ReadinessScores,
+  entries: ReadinessLedgerEntry[]
+): ReadinessScores {
+  const { totals } = summarizeReadinessLedger(entries);
+  return {
+    physical: base.physical + totals.physical,
+    recovery: base.recovery + totals.recovery,
+    intelligence: base.intelligence + totals.intelligence,
+    professional: base.professional + totals.professional,
+  };
+}
+
+export async function getAlexReadinessScores(): Promise<ReadinessScores> {
+  const [base, fireteam] = await Promise.all([
+    getBaseReadinessScores(),
+    getFireteamReadinessEntries(),
+  ]);
+  return addFireteamReadiness(base, fireteam);
+}
+
 export type ReadinessLedgerStatus = {
   available: boolean;
   authoritativeTotals: ReadinessTotals;
@@ -1769,7 +1803,11 @@ export type ReadinessLedgerStatus = {
 };
 
 export async function getReadinessLedgerStatus(): Promise<ReadinessLedgerStatus> {
-  const authoritativeTotals = await getAlexReadinessScores();
+  const [base, fireteamEntries] = await Promise.all([
+    getBaseReadinessScores(),
+    getFireteamReadinessEntries(),
+  ]);
+  const authoritativeTotals = addFireteamReadiness(base, fireteamEntries);
   const dataSourceId = await getServiceHistoryDataSourceId();
   const schema = await getNotionClient().dataSources.retrieve({
     data_source_id: dataSourceId,
@@ -1816,7 +1854,7 @@ export async function getReadinessLedgerStatus(): Promise<ReadinessLedgerStatus>
       rich_text: { is_not_empty: true },
     },
   });
-  const entries: ReadinessLedgerEntry[] = [];
+  const entries: ReadinessLedgerEntry[] = [...fireteamEntries];
   const invalidRecordIds: string[] = [];
 
   for (const page of pages as ServiceHistoryPage[]) {
