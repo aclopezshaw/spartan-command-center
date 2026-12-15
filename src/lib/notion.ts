@@ -1,5 +1,7 @@
 import { createDailySitrepResolver, selectDailySitrep } from "./daily-sitrep";
 import "server-only";
+import { reconcileAcademicQuarter } from "@/lib/academic-quarter";
+import { createSingleFlightTask } from "@/lib/single-flight";
 import { PLACEMENT_HISTORY_PREFIX, PLACEMENT_DESCRIPTION_MARKER, parsePlacementDescription, placementSummary, placementTitle, type CompetitionPlacement } from "@/lib/competition-trophies";
 import { buildUnratedCampaignMedal, type UnratedCampaignMedalRecord } from "@/lib/campaign-medals";
 import { parseBattalionAttempt, battalionAttemptSummary } from "@/lib/battalion-cohesion";
@@ -5296,7 +5298,7 @@ async function toAcademicQuarterSummary(
   };
 }
 
-export async function getAcademicQuarterOverview() {
+export const getAcademicQuarterOverview = createSingleFlightTask(async () => {
   const notion = getNotionClient();
   const dataSourceId = await getAcademicQuartersDataSourceId();
   let coursesDataSourceId: string | null = null;
@@ -5310,48 +5312,43 @@ export async function getAcademicQuarterOverview() {
       error
     );
   }
-  const response = await notion.dataSources.query({
-    data_source_id: dataSourceId,
-    filter: {
-      or: [
-        {
-          property: "Status",
-          select: {
-            equals: "Active",
-          },
-        },
-        {
-          property: "Status",
-          select: {
-            equals: "Up Next",
-          },
-        },
-      ],
-    },
-    page_size: 10,
+  const pages = (await queryAllDataSourcePages({ dataSourceId })) as AcademicQuarterPage[];
+  const quarters = pages.map((page) => {
+    const endDate = page.properties?.["End Date"]?.date?.start;
+    return {
+      id: page.id,
+      name: page.properties?.Quarter?.title?.map((part) => part.plain_text).join("") ?? "",
+      status: page.properties?.Status?.select?.name ?? "",
+      endDateKey: endDate ? getOperationalDateKeyFromValue(endDate) : null,
+      page,
+    };
   });
-  const quarters = response.results as AcademicQuarterPage[];
-  const active = quarters.find(
-    (quarter) =>
-      quarter.properties?.Status?.select?.name === "Active"
-  );
-  const upNext = quarters.find(
-    (quarter) =>
-      quarter.properties?.Status?.select?.name === "Up Next"
+  const { active, upNext } = await reconcileAcademicQuarter(
+    quarters,
+    getOperationalDateKey(),
+    async (quarter, status) => {
+      const updated = (await notion.pages.update({
+        page_id: quarter.id,
+        properties: { Status: { select: { name: status } } },
+      })) as AcademicQuarterPage;
+      if (updated.properties?.Status?.select?.name !== status) {
+        throw new Error("Academic quarter status update could not be verified");
+      }
+    }
   );
 
   return {
     active: active
       ? await toAcademicQuarterSummary(
-          active,
+          active.page,
           coursesDataSourceId
         )
       : null,
     upNext: upNext
       ? await toAcademicQuarterSummary(
-          upNext,
+          upNext.page,
           coursesDataSourceId
         )
       : null,
   };
-}
+});
