@@ -964,7 +964,7 @@ export default function MedicalUnitPage() {
                                 <p className="mt-2 text-sm text-slate-400">
                                     {nextQuarter
                                         ? `${nextQuarter.credits} credits planned for the upcoming quarter.`
-                                        : "No upcoming quarter is marked in Notion."}
+                                        : "No further quarter is scheduled."}
                                 </p>
                                 {nextQuarter?.courses.length ? (
                                     <div className="mt-4 space-y-2 border-t border-cyan-900/60 pt-4">

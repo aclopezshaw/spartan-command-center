@@ -18,7 +18,8 @@ records themselves.
 | Courses | `Credits` | Number | Credit value for the course instance. Zero-credit labs and clinical components use `0`. |
 | Courses | `Quarter` | Relation | Owning academic quarter for this course instance. Courses related to the one Quarter marked `Active` form the current SMU roster. |
 | Quarters | `Credits` | Rollup | Sum of `Credits` across the quarter's related `🎓 Courses`; this is not manually maintained. |
-| Quarters | `Status` | Select | Exactly one current quarter is `Active`; `Up Next` identifies the next-quarter outlook. |
+| Quarters | `Status` | Select | `Active` is the current quarter, `Up Next` is its successor, `Planned` identifies future quarters, and `Completed` identifies quarters that have closed. During rollover two consecutive quarters may temporarily be `Active` until the write completes. |
+| Quarters | `Quarter` | Title | Use consecutive prefixes such as `Q1`, `Q2`, and `Q3` to identify successors, including planned quarters with no exact dates yet. |
 
 Assignments should use their `Course` relation as the authoritative course
 identity. The legacy `Course Code` select is a compatibility fallback only.
